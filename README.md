@@ -316,3 +316,29 @@ curl -X POST http://localhost:8080/api/v1/routes \
     "description": "创建用户订单 - 混合参数测试接口",
     "timeout": 5
   }'
+
+
+注册混合参数
+
+curl -X POST http://localhost:8080/api/v1/routes \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: default-api-key" \
+  -d '{"path": "/api/users/{userId}/orders", "method": "POST", "code": "def main(userId, currency, notify, items, shipping_address, discount_code=None): import json; total_amount = 0; [total_amount := total_amount + item.get(\"price\", 0) * item.get(\"quantity\", 1) for item in items]; total_amount = total_amount * 0.9 if discount_code == \"SAVE10\" else total_amount; result = {\"user_id\": userId, \"order_id\": f\"ORD{userId}{len(items)}\", \"currency\": currency, \"notify_customer\": notify, \"items\": items, \"shipping_address\": shipping_address, \"total_amount\": round(total_amount, 2), \"discount_applied\": discount_code if discount_code else \"none\"}; result[\"notification\"] = f\"订单确认邮件已发送至用户 {userId}\" if notify else \"\"; return result", "description": "创建用户订单 - 混合参数测试接口", "timeout": 5}'
+
+
+测试：
+
+  curl -X POST "http://localhost:8080/api/users/12345/orders?currency=USD&notify=true" \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: default-api-key" \
+  -d '{
+    "items": [
+      {"product_id": "P1001", "name": "MacBook Pro", "price": 1999.99, "quantity": 1},
+      {"product_id": "P1002", "name": "AirPods", "price": 249.99, "quantity": 2}
+    ],
+    "shipping_address": "123 Main St, New York, NY 10001",
+    "discount_code": "SAVE10"
+  }'
+
+
+

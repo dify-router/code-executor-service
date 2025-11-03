@@ -4,6 +4,7 @@ package handlers
 import (
     "encoding/json"
     "net/http"
+    "strconv"
     "strings"
 
     "code-executor-service/internal/models"
@@ -53,7 +54,7 @@ func (h *RoutesHandler) RegisterRoute(w http.ResponseWriter, r *http.Request) {
         Code:        req.Code,
         Description: req.Description,
         Timeout:     req.Timeout,
-        FunctionCall: true, // 路由通常都是函数调用
+        FunctionCall: true,
     }
 
     // 注册路由
@@ -126,34 +127,40 @@ func (h *RoutesHandler) ExecuteRouteAPI(w http.ResponseWriter, r *http.Request) 
     response.Success(w, result)
 }
 
-// ExecuteRoute 执行路由
+// ExecuteRoute 执行路由 - 修复版本
 func (h *RoutesHandler) ExecuteRoute(w http.ResponseWriter, r *http.Request) {
     method := r.Method
     path := r.URL.Path
     
-    // 解析路径参数和查询参数
-    var inputs map[string]interface{}
+    // 初始化参数map
+    inputs := make(map[string]interface{})
     
-    // 如果是 POST、PUT、PATCH，从 body 读取
-    if method == "POST" || method == "PUT" || method == "PATCH" {
-        if err := json.NewDecoder(r.Body).Decode(&inputs); err != nil {
-            inputs = make(map[string]interface{})
+    // 第一步：对于所有请求方法，都提取查询参数
+    query := r.URL.Query()
+    for key, values := range query {
+        if len(values) == 1 {
+            inputs[key] = values[0]
+        } else {
+            inputs[key] = values
         }
-    } else {
-        // 对于 GET、DELETE，从查询参数读取
-        inputs = make(map[string]interface{})
-        query := r.URL.Query()
-        for key, values := range query {
-            if len(values) == 1 {
-                inputs[key] = values[0]
-            } else {
-                inputs[key] = values
+    }
+    
+    // 第二步：如果是 POST、PUT、PATCH，从 body 读取并合并
+    if method == "POST" || method == "PUT" || method == "PATCH" {
+        var bodyParams map[string]interface{}
+        if err := json.NewDecoder(r.Body).Decode(&bodyParams); err == nil {
+            // 合并body参数到inputs（body参数优先级高于查询参数）
+            for key, value := range bodyParams {
+                inputs[key] = value
             }
         }
     }
     
-    // 提取路径参数（新增）
+    // 第三步：提取路径参数（路径参数优先级最高）
     h.extractPathParams(r, inputs)
+    
+    // 第四步：处理参数类型转换
+    h.normalizeParams(inputs)
     
     // 执行路由
     result, err := h.service.ExecuteRoute(r.Context(), method, path, inputs)
@@ -165,22 +172,20 @@ func (h *RoutesHandler) ExecuteRoute(w http.ResponseWriter, r *http.Request) {
     response.Success(w, result)
 }
 
-// 提取路径参数（新增方法）
+// 提取路径参数
 func (h *RoutesHandler) extractPathParams(r *http.Request, inputs map[string]interface{}) {
-    // 获取所有已注册的路由
     routes := h.service.ListRoutes()
     
     currentPath := r.URL.Path
     currentMethod := r.Method
     
-    for key, route := range routes {
+    for key := range routes {
         if !strings.HasPrefix(key, currentMethod+":") {
             continue
         }
         
         storedPath := strings.TrimPrefix(key, currentMethod+":")
         
-        // 如果存储的路径包含参数，尝试匹配并提取
         if strings.Contains(storedPath, "{") {
             if params := h.matchAndExtractParams(storedPath, currentPath); params != nil {
                 for key, value := range params {
@@ -189,13 +194,10 @@ func (h *RoutesHandler) extractPathParams(r *http.Request, inputs map[string]int
                 break
             }
         }
-        
-        // 使用 route 变量避免编译警告（可选，用于调试）
-        _ = route // 这行可以删除，只是为了消除警告
     }
 }
 
-// 匹配路径并提取参数（新增方法）
+// 匹配路径并提取参数
 func (h *RoutesHandler) matchAndExtractParams(storedPath, actualPath string) map[string]string {
     storedParts := strings.Split(storedPath, "/")
     actualParts := strings.Split(actualPath, "/")
@@ -210,15 +212,34 @@ func (h *RoutesHandler) matchAndExtractParams(storedPath, actualPath string) map
         storedPart := storedParts[i]
         actualPart := actualParts[i]
         
-        // 如果是路径参数，提取参数名和值
         if strings.HasPrefix(storedPart, "{") && strings.HasSuffix(storedPart, "}") {
             paramName := strings.TrimSuffix(strings.TrimPrefix(storedPart, "{"), "}")
             params[paramName] = actualPart
         } else if storedPart != actualPart {
-            // 如果是普通路径段但不匹配，返回nil
             return nil
         }
     }
     
     return params
+}
+
+// 规范化参数类型（新增方法）
+func (h *RoutesHandler) normalizeParams(inputs map[string]interface{}) {
+    for key, value := range inputs {
+        switch v := value.(type) {
+        case string:
+            // 布尔值转换
+            if v == "true" {
+                inputs[key] = true
+            } else if v == "false" {
+                inputs[key] = false
+            }
+            // 数字转换（可选）
+            if intVal, err := strconv.Atoi(v); err == nil {
+                inputs[key] = intVal
+            } else if floatVal, err := strconv.ParseFloat(v, 64); err == nil {
+                inputs[key] = floatVal
+            }
+        }
+    }
 }
