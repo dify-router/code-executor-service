@@ -277,3 +277,42 @@ bash
 
 
 
+
+# 注册用户订单创建接口 - 混合参数路由
+curl -X POST http://localhost:8080/api/v1/routes \
+  -H "Content-Type: application/json" \
+  -H "X-API-Key: default-api-key" \
+  -d '{
+    "path": "/api/users/{userId}/orders",
+    "method": "POST",
+    "code": "def main(userId, currency, notify, items, shipping_address, discount_code=None): 
+    import json
+    # 计算总金额
+    total_amount = 0
+    for item in items:
+        total_amount += item.get(\"price\", 0) * item.get(\"quantity\", 1)
+    
+    # 应用折扣
+    if discount_code == \"SAVE10\":
+        total_amount = total_amount * 0.9
+    
+    # 构建响应
+    result = {
+        \"user_id\": userId,
+        \"order_id\": f\"ORD{int(__import__(\"time\").time() * 1000)}\",
+        \"currency\": currency,
+        \"notify_customer\": notify,
+        \"items\": items,
+        \"shipping_address\": shipping_address,
+        \"total_amount\": round(total_amount, 2),
+        \"discount_applied\": discount_code if discount_code else \"none\"
+    }
+    
+    # 如果需要通知，模拟发送通知
+    if notify:
+        result[\"notification\"] = f\"订单确认邮件已发送至用户 {userId}\"
+    
+    return result",
+    "description": "创建用户订单 - 混合参数测试接口",
+    "timeout": 5
+  }'
