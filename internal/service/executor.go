@@ -3,6 +3,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 	"time"
 
@@ -148,36 +149,81 @@ func (s *ExecutorService) DeleteRoute(method, path string) bool {
 
 // 执行路由代码
 func (s *ExecutorService) ExecuteRoute(ctx context.Context, method, path string, inputs map[string]interface{}) (*ExecuteResponse, error) {
-    s.mu.RLock()
-    defer s.mu.RUnlock()
-    
-    // 调试输出
-    fmt.Printf("[DEBUG] 查找路由: method=%s, path=%s\n", method, path)
-    fmt.Printf("[DEBUG] 可用路由键: \n")
-    for key := range s.routes {
-        fmt.Printf("  - %s\n", key)
-    }
-    
-    // 尝试精确匹配
-    key := method + ":" + path
-    route, exists := s.routes[key]
-    
-    if !exists {
-        return nil, fmt.Errorf("路由不存在: %s %s", method, path)
-    }
-    
-    req := &ExecuteRequest{
-        Code:         route.Code,
-        Inputs:       inputs,
-        Timeout:      route.Timeout,
-        FunctionCall: route.FunctionCall,
-    }
-    
-    if req.Timeout == 0 {
-        req.Timeout = 10
-    }
-    
-    return s.ExecuteCode(ctx, req)
+	s.mu.RLock()
+	defer s.mu.RUnlock()
+	
+	// 首先尝试精确匹配
+	key := method + ":" + path
+	route, exists := s.routes[key]
+	
+	if !exists {
+		// 如果精确匹配失败，尝试匹配带路径参数的路由
+		route, exists = s.findRouteWithParams(method, path)
+	}
+	
+	if !exists {
+		return nil, fmt.Errorf("路由不存在: %s %s", method, path)
+	}
+	
+	req := &ExecuteRequest{
+		Code:         route.Code,
+		Inputs:       inputs,
+		Timeout:      route.Timeout,
+		FunctionCall: route.FunctionCall,
+	}
+	
+	if req.Timeout == 0 {
+		req.Timeout = 10
+	}
+	
+	return s.ExecuteCode(ctx, req)
+}
+
+// 查找带路径参数的路由
+func (s *ExecutorService) findRouteWithParams(method, actualPath string) (*models.Route, bool) {
+	for storedKey, storedRoute := range s.routes {
+		// 检查方法是否匹配
+		if !strings.HasPrefix(storedKey, method+":") {
+			continue
+		}
+		
+		storedPath := strings.TrimPrefix(storedKey, method+":")
+		
+		// 如果存储的路径包含参数，尝试匹配
+		if strings.Contains(storedPath, "{") {
+			if s.matchPathWithParams(storedPath, actualPath) {
+				return storedRoute, true
+			}
+		}
+	}
+	
+	return nil, false
+}
+
+// 匹配带路径参数的路径
+func (s *ExecutorService) matchPathWithParams(storedPath, actualPath string) bool {
+	storedParts := strings.Split(storedPath, "/")
+	actualParts := strings.Split(actualPath, "/")
+	
+	if len(storedParts) != len(actualParts) {
+		return false
+	}
+	
+	for i := 0; i < len(storedParts); i++ {
+		storedPart := storedParts[i]
+		actualPart := actualParts[i]
+		
+		// 如果是路径参数（用花括号表示），跳过匹配
+		if strings.HasPrefix(storedPart, "{") && strings.HasSuffix(storedPart, "}") {
+			continue
+		}
+		// 如果是普通路径段，必须精确匹配
+		if storedPart != actualPart {
+			return false
+		}
+	}
+	
+	return true
 }
 
 // ExecuteRequest 执行请求

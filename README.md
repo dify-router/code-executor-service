@@ -230,6 +230,34 @@ HTTP方法	实际方法 (GET/POST)	总是 POST
 
 
 
+路径参数（RESTful风格）
+
+bash
+# 注册
+/api/users/{id}
+/api/products/{category}/{id}
+/api/orders/{userId}/{orderId}
+
+# 访问
+/api/users/123
+/api/products/electronics/456
+/api/orders/789/101112
+
+
+
+您的代码执行器服务现在具有完整的企业级功能：
+
+✅ 核心代码执行引擎
+✅ 动态路由注册系统
+✅ RESTful路径参数支持
+✅ 查询参数支持
+✅ 请求体参数支持
+✅ API管理接口
+✅ 认证安全
+✅ 模板系统
+
+
+
 
 
 
