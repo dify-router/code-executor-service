@@ -1,3 +1,4 @@
+// internal/api/handlers/execute.go
 package handlers
 
 import (
@@ -10,24 +11,16 @@ import (
 )
 
 type ExecuteHandler struct {
-	service *service.ExecutorService
+	service *service.CategoryExecutorService
 }
 
-func NewExecuteHandler(svc *service.ExecutorService) *ExecuteHandler {
+func NewExecuteHandler(svc *service.CategoryExecutorService) *ExecuteHandler {
 	return &ExecuteHandler{
 		service: svc,
 	}
 }
 
 // ExecuteCode 执行代码
-// @Summary 执行代码
-// @Description 在沙箱中执行 Python 代码
-// @Tags execute
-// @Accept json
-// @Produce json
-// @Param request body service.ExecuteRequest true "执行请求"
-// @Success 200 {object} service.ExecuteResponse
-// @Router /execute [post]
 func (h *ExecuteHandler) ExecuteCode(w http.ResponseWriter, r *http.Request) {
 	var req service.ExecuteRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -65,15 +58,6 @@ func (h *ExecuteHandler) ExecuteCode(w http.ResponseWriter, r *http.Request) {
 }
 
 // ExecuteTemplate 执行模板代码
-// @Summary 执行模板代码
-// @Description 使用预定义模板执行代码
-// @Tags execute
-// @Accept json
-// @Produce json
-// @Param template path string true "模板名称"
-// @Param request body map[string]interface{} true "输入参数"
-// @Success 200 {object} service.ExecuteResponse
-// @Router /execute/template/{template} [post]
 func (h *ExecuteHandler) ExecuteTemplate(w http.ResponseWriter, r *http.Request) {
 	templateName := r.PathValue("template")
 	if templateName == "" {

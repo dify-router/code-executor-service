@@ -1,3 +1,4 @@
+// cmd/server/main.go
 package main
 
 import (
@@ -11,69 +12,76 @@ import (
 	"time"
 
 	"code-executor-service/internal/api/handlers"
-	apimiddleware "code-executor-service/internal/api/middleware" // 使用别名避免冲突
+	apimiddleware "code-executor-service/internal/api/middleware"
 	"code-executor-service/internal/config"
 	"code-executor-service/internal/service"
 
 	"github.com/go-chi/chi/v5"
-	chimiddleware "github.com/go-chi/chi/v5/middleware" // 使用别名
+	chimiddleware "github.com/go-chi/chi/v5/middleware"
 )
 
 func main() {
 	// 加载配置
 	cfg := config.DefaultConfig()
 
-	// 创建服务
-	executorService, err := service.NewExecutorService(cfg)
+	// 创建服务 - 使用范畴论版本
+	executorService, err := service.NewCategoryExecutorService(cfg)
 	if err != nil {
 		log.Fatalf("Failed to create executor service: %v", err)
 	}
 
-	// 创建处理器
+	// 创建处理器 - 所有处理器都使用 CategoryExecutorService
 	executeHandler := handlers.NewExecuteHandler(executorService)
 	healthHandler := handlers.NewHealthHandler(executorService)
 	templatesHandler := handlers.NewTemplatesHandler(executorService)
-	routesHandler := handlers.NewRoutesHandler(executorService) // 新增
+	routesHandler := handlers.NewRoutesHandler(executorService)
+	categoryHandler := handlers.NewCategoryHandler(executorService)
 
 	// 创建路由
 	r := chi.NewRouter()
 
-	// 中间件 - 使用正确的包名
+	// 中间件
 	r.Use(chimiddleware.Logger)
 	r.Use(chimiddleware.Recoverer)
 	r.Use(chimiddleware.Timeout(60 * time.Second))
 	
 	if cfg.Server.EnableCORS {
-		r.Use(apimiddleware.CORS) // 使用我们自定义的 CORS 中间件
+		r.Use(apimiddleware.CORS)
 	}
-	
-    //if len(cfg.Security.APIKeys) > 0 {
-	//	r.Use(apimiddleware.APIKeyAuth(cfg.Security.APIKeys)) // 使用我们自定义的认证中间件
-	//}
 
 	// 路由定义
-r.Route("/api/v1", func(r chi.Router) {
-    // 健康检查
-    r.Get("/health", healthHandler.HealthCheck)
-    r.Get("/ready", healthHandler.ReadyCheck)
+	r.Route("/api/v1", func(r chi.Router) {
+		// 健康检查
+		r.Get("/health", healthHandler.HealthCheck)
+		r.Get("/ready", healthHandler.ReadyCheck)
 
-    // 代码执行
-    r.Post("/execute", executeHandler.ExecuteCode)
-    r.Post("/execute/template/{template}", executeHandler.ExecuteTemplate)
+		// 代码执行
+		r.Post("/execute", executeHandler.ExecuteCode)
+		r.Post("/execute/template/{template}", executeHandler.ExecuteTemplate)
 
-    // 模板管理
-    r.Get("/templates", templatesHandler.ListTemplates)
-    r.Get("/templates/{name}", templatesHandler.GetTemplate)
+		// 模板管理
+		r.Get("/templates", templatesHandler.ListTemplates)
+		r.Get("/templates/{name}", templatesHandler.GetTemplate)
 
-    // 路由管理
-    r.Route("/routes", func(r chi.Router) {
-        r.Post("/", routesHandler.RegisterRoute)    // 注册路由
-        r.Get("/", routesHandler.ListRoutes)        // 列出路由
-        r.Delete("/{method}/{path}", routesHandler.DeleteRoute) // 删除路由
-        r.Post("/execute", routesHandler.ExecuteRouteAPI) // 新增：通过API执行路由
-    })
-})
-	// 动态路由处理 - 这需要放在最后，使用 HandleFunc
+		// 路由管理
+		r.Route("/routes", func(r chi.Router) {
+			r.Post("/", routesHandler.RegisterRoute)
+			r.Get("/", routesHandler.ListRoutes)
+			r.Delete("/{method}/{path}", routesHandler.DeleteRoute)
+			r.Post("/execute", routesHandler.ExecuteRouteAPI)
+		})
+
+		// 🎯 新增：范畴论管道管理
+		r.Route("/category", func(r chi.Router) {
+			r.Post("/pipelines", categoryHandler.CreatePipeline)
+			r.Post("/pipelines/execute", categoryHandler.ExecutePipeline)
+			r.Get("/pipelines", categoryHandler.ListPipelines)
+			r.Get("/morphisms", categoryHandler.ListMorphisms)
+			r.Post("/pipelines/compose", categoryHandler.ComposePipelines)
+		})
+	})
+
+	// 动态路由处理
 	r.HandleFunc("/api/*", routesHandler.ExecuteRoute)
 
 	// 静态文件服务
@@ -89,8 +97,12 @@ r.Route("/api/v1", func(r chi.Router) {
 
 	// 优雅关闭
 	go func() {
-		log.Printf("🚀 代码执行器服务启动在 http://localhost:%d", cfg.Server.Port)
+		log.Printf("🚀 范畴论代码执行器服务启动在 http://localhost:%d", cfg.Server.Port)
 		log.Printf("📚 API 文档: http://localhost:%d/api/v1/health", cfg.Server.Port)
+		log.Printf("🎯 范畴论特性:")
+		log.Printf("   - 数学保证的组合性")
+		log.Printf("   - 类型安全的执行流程") 
+		log.Printf("   - 可组合的处理管道")
 		
 		if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			log.Fatalf("服务器启动失败: %v", err)
