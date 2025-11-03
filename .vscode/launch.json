@@ -1,0 +1,29 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug Go (调试版)",
+      "type": "go",
+      "request": "launch",
+      "mode": "debug",
+      "program": "${workspaceFolder}/cmd/server/main.go",
+      "cwd": "${workspaceFolder}",      // 设置工作目录为项目根
+      "args": [],                     // 运行参数，可根据需要添加
+      "buildFlags": "-gcflags='all=-N -l'", // 禁用优化和内联，方便调试
+      "env": {
+        "GO111MODULE": "on"
+      }
+    },
+    {
+      "name": "Run Go (发布版)",
+      "type": "go",
+      "request": "launch",
+      "mode": "exec",
+      "program": "${workspaceFolder}/main", // 已编译的发布二进制
+      "args": [],                     // 运行参数
+      "env": {
+        "GO111MODULE": "on"
+      }
+    }
+  ]
+}
