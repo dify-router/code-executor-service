@@ -30,12 +30,23 @@ func main() {
 		log.Fatalf("Failed to create executor service: %v", err)
 	}
 
+
+	// 创建服务 - 使用沙箱范畴版本
+	sandboxCategoryService, err := service.NewSandboxCategoryService(cfg)
+	if err != nil {
+		log.Fatalf("Failed to create sandbox category service: %v", err)
+	}
+
+
+
 	// 创建处理器 - 所有处理器都使用 CategoryExecutorService
 	executeHandler := handlers.NewExecuteHandler(executorService)
 	healthHandler := handlers.NewHealthHandler(executorService)
 	templatesHandler := handlers.NewTemplatesHandler(executorService)
 	routesHandler := handlers.NewRoutesHandler(executorService)
 	categoryHandler := handlers.NewCategoryHandler(executorService)
+
+    sandboxCategoryHandler := handlers.NewSandboxCategoryHandler(sandboxCategoryService) // 新增
 
 	// 创建路由
 	r := chi.NewRouter()
@@ -74,10 +85,14 @@ func main() {
 		// 🎯 新增：范畴论管道管理
 		r.Route("/category", func(r chi.Router) {
 			r.Post("/pipelines", categoryHandler.CreatePipeline)
-			r.Post("/pipelines/execute", categoryHandler.ExecutePipeline)
+			//r.Post("/pipelines/execute", categoryHandler.ExecutePipeline)
+            r.Post("/pipelines/execute/sandbox", sandboxCategoryHandler.ExecutePipelineSandbox)
+		    r.Post("/pipelines/execute/normal", sandboxCategoryHandler.ExecutePipelineNormal)
 			r.Get("/pipelines", categoryHandler.ListPipelines)
 			r.Get("/morphisms", categoryHandler.ListMorphisms)
 			r.Post("/pipelines/compose", categoryHandler.ComposePipelines)
+           	r.Post("/sandbox-morphisms", sandboxCategoryHandler.RegisterSandboxMorphism)
+		    r.Post("/sandbox-morphisms/dynamic", sandboxCategoryHandler.CreateDynamicSandboxMorphism) // 新增
 		})
 	})
 

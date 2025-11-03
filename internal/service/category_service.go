@@ -208,6 +208,7 @@ type PipelineRequest struct {
 type PipelineExecuteRequest struct {
 	PipelineID string                 `json:"pipeline_id"`
 	Inputs     map[string]interface{} `json:"inputs"`
+    UseSandbox bool                   `json:"use_sandbox,omitempty"` // 🆕 可选：添加沙箱选项
 }
 
 type PipelineExecuteResponse struct {
@@ -217,4 +218,5 @@ type PipelineExecuteResponse struct {
 	Duration   time.Duration                  `json:"duration"`
 	Error      string                         `json:"error,omitempty"`
 	PipelineID string                         `json:"pipeline_id"`
+    Sandbox    bool                           `json:"sandbox,omitempty"` // ✅ 确保有这个字段
 }

@@ -86,14 +86,16 @@ func (cs *CategorySystem) GetPipeline(id string) (ExecutionPipeline, bool) {
 	return pipeline, exists
 }
 
-// GetAllPipelines 获取所有管道
-func (cs *CategorySystem) GetAllPipelines() map[string]ExecutionPipeline {
+// 确保 GetAllPipelines 返回指针类型
+func (cs *CategorySystem) GetAllPipelines() map[string]*ExecutionPipeline {
 	cs.mu.RLock()
 	defer cs.mu.RUnlock()
 
-	result := make(map[string]ExecutionPipeline)
+	result := make(map[string]*ExecutionPipeline)
 	for k, v := range cs.pipelines {
-		result[k] = v
+		// 创建副本的指针
+		pipelineCopy := v
+		result[k] = &pipelineCopy
 	}
 	return result
 }
