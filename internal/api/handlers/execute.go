@@ -11,10 +11,10 @@ import (
 )
 
 type ExecuteHandler struct {
-	service *service.CategoryExecutorService
+	service service.Service
 }
 
-func NewExecuteHandler(svc *service.CategoryExecutorService) *ExecuteHandler {
+func NewExecuteHandler(svc service.Service) *ExecuteHandler {
 	return &ExecuteHandler{
 		service: svc,
 	}

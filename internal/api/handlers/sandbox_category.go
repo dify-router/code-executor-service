@@ -11,10 +11,10 @@ import (
 )
 
 type SandboxCategoryHandler struct {
-	service *service.SandboxCategoryService
+	service service.Service
 }
 
-func NewSandboxCategoryHandler(svc *service.SandboxCategoryService) *SandboxCategoryHandler {
+func NewSandboxCategoryHandler(svc service.Service) *SandboxCategoryHandler {
 	return &SandboxCategoryHandler{
 		service: svc,
 	}

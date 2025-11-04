@@ -9,10 +9,10 @@ import (
 )
 
 type TemplatesHandler struct {
-	service *service.CategoryExecutorService
+	service service.Service // 使用接口
 }
 
-func NewTemplatesHandler(svc *service.CategoryExecutorService) *TemplatesHandler {
+func NewTemplatesHandler(svc service.Service) *TemplatesHandler {
 	return &TemplatesHandler{
 		service: svc,
 	}

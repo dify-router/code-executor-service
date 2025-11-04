@@ -10,10 +10,10 @@ import (
 )
 
 type HealthHandler struct {
-	service *service.CategoryExecutorService
+	service service.Service // 使用接口
 }
 
-func NewHealthHandler(svc *service.CategoryExecutorService) *HealthHandler {
+func NewHealthHandler(svc service.Service) *HealthHandler {
 	return &HealthHandler{
 		service: svc,
 	}
@@ -25,7 +25,7 @@ func (h *HealthHandler) HealthCheck(w http.ResponseWriter, r *http.Request) {
 		"status":    "healthy",
 		"timestamp": time.Now().Unix(),
 		"version":   "1.0.0",
-		"features":  []string{"code_execution", "dynamic_routes", "category_pipelines"},
+		"features":  []string{"code_execution", "dynamic_routes", "category_pipelines", "sandbox_execution"},
 	})
 }
 
@@ -36,8 +36,9 @@ func (h *HealthHandler) ReadyCheck(w http.ResponseWriter, r *http.Request) {
 		response.Success(w, map[string]interface{}{
 			"status": "ready",
 			"services": map[string]bool{
-				"executor":       true,
+				"executor":        true,
 				"category_system": true,
+				"sandbox_system":  true,
 			},
 		})
 	} else {

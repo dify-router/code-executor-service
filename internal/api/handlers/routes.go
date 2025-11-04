@@ -13,10 +13,10 @@ import (
 )
 
 type RoutesHandler struct {
-	service *service.CategoryExecutorService
+	service service.Service  // 使用接口
 }
 
-func NewRoutesHandler(svc *service.CategoryExecutorService) *RoutesHandler {
+func NewRoutesHandler(svc service.Service) *RoutesHandler {
 	return &RoutesHandler{
 		service: svc,
 	}
