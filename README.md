@@ -308,13 +308,13 @@ curl http://localhost:8080/api/v1/category/morphisms
 curl http://localhost:8080/api/v1/category/pipelines
 {"success":true,"data":{"pipeline_数学分析器_1762225242222413000":{"id":"pipeline_数学分析器_1762225242222413000","name":"数学分析器","description":"执行数学计算的范畴论管道","composition":{"id":"composition_composition_数学分析器_1762225242222407000_1762225242222409000","name":"composition_数学分析器_1762225242222407000","morphisms":[{"id":"math_sum","name":"sum","source_type":"number_array","target_type":"math_result","description":"计算数字总和","timeout":5000000000},{"id":"math_average","name":"average","source_type":"number_array","target_type":"math_result","description":"计算平均值","timeout":5000000000},{"id":"math_max","name":"max","source_type":"number_array","target_type":"math_result","description":"计算最大值","timeout":5000000000}]},"input_type":"number_array","output_type":"math_result","created_at":1762225242}}}
 
-5. 执行范畴论管道 XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXxxx
+5. 执行范畴论管道
 
 
  curl -X POST http://localhost:8080/api/v1/category/pipelines/execute \
   -H "Content-Type: application/json" \
   -d '{
-    "pipeline_id": "pipeline_数学分析器_1762225242222413000",
+    "pipeline_id": "pipeline_数学分析器_1762268758156295000",
     "inputs": {
       "numbers": [10, 20, 30, 40, 50]
     }
@@ -343,12 +343,12 @@ curl http://localhost:8080/api/v1/category/pipelines
 
 执行复杂数据处理
 
-XXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXXxx
+
 bash
 curl -X POST http://localhost:8080/api/v1/category/pipelines/execute \
   -H "Content-Type: application/json" \
   -d '{
-    "pipeline_id": "pipeline_数据处理管道_1762225561585876000",
+    "pipeline_id": "pipeline_数据处理管道_1762268815339603000",
     "inputs": {
       "input": "{\"numbers\": [1, 2, 3, 4, 5]}"
     }

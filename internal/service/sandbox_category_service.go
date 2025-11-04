@@ -4,6 +4,7 @@ package service
 import (
 	"context"
 	"fmt"
+	"sync"
 	"time"
 
 	"code-executor-service/internal/category"
@@ -18,6 +19,8 @@ type SandboxCategoryService struct {
 	sandboxSys     *category.SandboxCategorySystem
 	executor       *executor.CodeExecutor
 	dynamicManager *category.DynamicSandboxMorphism
+	routes         map[string]*models.Route // 🆕 添加路由存储
+	mu             sync.RWMutex             // 🆕 添加锁保证并发安全
 }
 
 func NewSandboxCategoryService(cfg *config.Config) (*SandboxCategoryService, error) {
@@ -44,6 +47,7 @@ func NewSandboxCategoryService(cfg *config.Config) (*SandboxCategoryService, err
 		sandboxSys:     sandboxSys,
 		executor:       codeExecutor,
 		dynamicManager: dynamicManager,
+		routes:         make(map[string]*models.Route), // 🆕 初始化路由存储
 	}, nil
 }
 
@@ -111,23 +115,63 @@ func (scs *SandboxCategoryService) GetTemplates() map[string]interface{} {
 
 // ========== 路由管理相关方法 ==========
 
+// ========== 修复路由管理方法 ==========
+
 func (scs *SandboxCategoryService) RegisterRoute(route *models.Route) error {
-	// 简化实现 - 在实际项目中应该持久化路由
+	scs.mu.Lock()
+	defer scs.mu.Unlock()
+
+	key := route.Method + ":" + route.Path
+	if _, exists := scs.routes[key]; exists {
+		return fmt.Errorf("路由已存在: %s %s", route.Method, route.Path)
+	}
+
+	scs.routes[key] = route
 	return nil
 }
 
 func (scs *SandboxCategoryService) ListRoutes() map[string]*models.Route {
-	return make(map[string]*models.Route)
+	scs.mu.RLock()
+	defer scs.mu.RUnlock()
+
+	result := make(map[string]*models.Route)
+	for k, v := range scs.routes {
+		result[k] = v
+	}
+	return result
 }
 
 func (scs *SandboxCategoryService) DeleteRoute(method, path string) bool {
-	return true
+	scs.mu.Lock()
+	defer scs.mu.Unlock()
+
+	key := method + ":" + path
+	if _, exists := scs.routes[key]; exists {
+		delete(scs.routes, key)
+		return true
+	}
+	return false
 }
 
 func (scs *SandboxCategoryService) ExecuteRoute(ctx context.Context, method, path string, inputs map[string]interface{}) (*ExecuteResponse, error) {
+	scs.mu.RLock()
+	defer scs.mu.RUnlock()
+
+	key := method + ":" + path
+	route, exists := scs.routes[key]
+	if !exists {
+		return nil, fmt.Errorf("路由不存在: %s %s", method, path)
+	}
+
+	// 实际执行路由代码
+	result, err := scs.executor.ExecuteFunction(ctx, route.Code, inputs, route.Timeout)
+	if err != nil {
+		return nil, fmt.Errorf("路由执行失败: %v", err)
+	}
+
 	return &ExecuteResponse{
 		Success: true,
-		Result:  map[string]interface{}{"message": "路由执行成功"},
+		Result:  result,
 		Type:    "function",
 	}, nil
 }
@@ -230,8 +274,16 @@ func (scs *SandboxCategoryService) GetPipeline(pipelineID string) (category.Exec
 }
 
 func (scs *SandboxCategoryService) ExecutePipeline(ctx context.Context, pipelineID string, input category.Object) category.PipelineResult {
-	// 默认使用沙箱执行
-	return scs.sandboxSys.ExecutePipelineInSandbox(ctx, pipelineID, input)
+	// 检查管道是否存在
+	if _, exists := scs.categorySys.GetPipeline(pipelineID); !exists {
+		return category.PipelineResult{
+			Success: false,
+			Error:   fmt.Sprintf("管道不存在: %s", pipelineID),
+		}
+	}
+
+	// 执行管道
+	return scs.categorySys.ExecutePipeline(ctx, pipelineID, input)
 }
 
 // ========== 沙箱范畴相关方法 ==========
