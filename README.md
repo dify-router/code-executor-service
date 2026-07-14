@@ -1,6 +1,57 @@
 go build -o bin/server ./cmd/server
 
+## 环境变量配置
+
+| 环境变量 | 说明 | 默认值（未设置时） |
+| --- | --- | --- |
+| `XAI_API_KEY` | 沙箱执行服务的 API Key | 空字符串（必须设置） |
+| `XAI_SANDBOX_ENDPOINT` | 沙箱执行服务的地址 | `http://localhost/v1/sandbox/run` |
+| `PORT` | 服务监听端口 | `8080` |
+
+示例：
+
+```bash
+export XAI_API_KEY=xai-xxx
+export XAI_SANDBOX_ENDPOINT=https://xai.digiwincloud.com.cn/v1/sandbox/run
+export PORT=8080
+
 ./bin/server
+```
+
+## MCP 支持（Streamable HTTP）
+
+服务同时在 `/mcp` 暴露一个 MCP (Model Context Protocol) 端点，使用官方 Go SDK
+（`github.com/modelcontextprotocol/go-sdk`）+ Streamable HTTP 传输，和 REST API
+跑在同一个进程/端口上。鉴权方式与 REST 一致：请求需带 `X-API-Key` header（或
+`?api_key=` query 参数）。
+
+可用工具：
+
+| 工具 | 说明 |
+| --- | --- |
+| `execute_code` | 在沙箱中执行任意 Python 代码 |
+| `list_templates` | 列出内置模板（代码、描述、示例输入） |
+| `get_schema` | 根据模板名返回其输入参数的 JSON Schema（从示例输入推断），建议在 `execute_template` 之前调用 |
+| `execute_template` | 按模板名+参数执行内置模板 |
+| `list_morphisms` | 列出可组合进管道的态射（含沙箱态射） |
+| `execute_pipeline` | 以沙箱模式执行一个已存在的管道（管道需先通过 REST `/api/v1/category/pipelines` 创建） |
+
+MCP client 配置示例（如 Claude Code 的 `.mcp.json`）：
+
+```json
+{
+  "mcpServers": {
+    "code-executor": {
+      "url": "http://localhost:8080/mcp",
+      "headers": {
+        "X-API-Key": "default-api-key"
+      }
+    }
+  }
+}
+```
+
+路由注册/管理、pipeline 的创建/组合、动态沙箱态射注册目前仍只在 REST API 提供，未来有需要再补充对应的 MCP 工具。
 
 curl http://localhost:8080/api/v1/health 
 

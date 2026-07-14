@@ -14,10 +14,12 @@ import (
 	"code-executor-service/internal/api/handlers"
 	apimiddleware "code-executor-service/internal/api/middleware"
 	"code-executor-service/internal/config"
+	internalmcp "code-executor-service/internal/mcp"
 	"code-executor-service/internal/service"
 
 	"github.com/go-chi/chi/v5"
 	chimiddleware "github.com/go-chi/chi/v5/middleware"
+	sdkmcp "github.com/modelcontextprotocol/go-sdk/mcp"
 )
 
 func main() {
@@ -37,6 +39,13 @@ func main() {
 	routesHandler := handlers.NewRoutesHandler(sandboxCategoryService)
 	categoryHandler := handlers.NewCategoryHandler(sandboxCategoryService)
 	sandboxCategoryHandler := handlers.NewSandboxCategoryHandler(sandboxCategoryService)
+
+	// 创建 MCP server 并挂载为 Streamable HTTP 端点
+	mcpServer := internalmcp.NewServer(sandboxCategoryService)
+	mcpHTTPHandler := sdkmcp.NewStreamableHTTPHandler(
+		func(r *http.Request) *sdkmcp.Server { return mcpServer },
+		nil,
+	)
 
 	// 创建路由
 	r := chi.NewRouter()
@@ -93,6 +102,9 @@ func main() {
 		})
 	})
 
+	// MCP Streamable HTTP 端点，鉴权方式同 REST（X-API-Key）
+	r.With(apimiddleware.APIKeyAuth(cfg.Security.APIKeys)).Handle("/mcp", mcpHTTPHandler)
+
 	// 动态路由处理
 	r.HandleFunc("/api/*", routesHandler.ExecuteRoute)
 
@@ -111,6 +123,7 @@ func main() {
 	go func() {
 		log.Printf("🚀 范畴论代码执行器服务启动在 http://localhost:%d", cfg.Server.Port)
 		log.Printf("📚 API 文档: http://localhost:%d/api/v1/health", cfg.Server.Port)
+		log.Printf("🔌 MCP (Streamable HTTP): http://localhost:%d/mcp", cfg.Server.Port)
 		log.Printf("🎯 范畴论特性:")
 		log.Printf("   - 数学保证的组合性")
 		log.Printf("   - 类型安全的执行流程")
