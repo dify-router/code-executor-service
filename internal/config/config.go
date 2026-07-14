@@ -1,6 +1,8 @@
 package config
 
 import (
+	"os"
+	"strconv"
 	"time"
 )
 
@@ -34,14 +36,14 @@ type SecurityConfig struct {
 func DefaultConfig() *Config {
 	return &Config{
 		Server: ServerConfig{
-			Port:         8080,
+			Port:         getEnvInt("PORT", 8080),
 			ReadTimeout:  30 * time.Second,
 			WriteTimeout: 30 * time.Second,
 			EnableCORS:   true,
 		},
 		Sandbox: SandboxConfig{
-			Endpoint:       "https://xxx.xxx.xxx.xxx/v1/sandbox/run",
-			APIKey:         "xai-xxx",
+			Endpoint:       getEnv("XAI_SANDBOX_ENDPOINT", "http://localhost/v1/sandbox/run"),
+			APIKey:         os.Getenv("XAI_API_KEY"),
 			ConnectTimeout: 10 * time.Second,
 			ReadTimeout:    30 * time.Second,
 			WriteTimeout:   10 * time.Second,
@@ -52,4 +54,20 @@ func DefaultConfig() *Config {
 			APIKeys: []string{"default-api-key"},
 		},
 	}
+}
+
+func getEnv(key, fallback string) string {
+	if v := os.Getenv(key); v != "" {
+		return v
+	}
+	return fallback
+}
+
+func getEnvInt(key string, fallback int) int {
+	if v := os.Getenv(key); v != "" {
+		if i, err := strconv.Atoi(v); err == nil {
+			return i
+		}
+	}
+	return fallback
 }
