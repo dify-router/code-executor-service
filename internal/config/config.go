@@ -40,8 +40,8 @@ func DefaultConfig() *Config {
 			EnableCORS:   true,
 		},
 		Sandbox: SandboxConfig{
-			Endpoint:       "https://xai.digiwincloud.com.cn/v1/sandbox/run",
-			APIKey:         "xai-sandbox",
+			Endpoint:       "https://xxx.xxx.xxx.xxx/v1/sandbox/run",
+			APIKey:         "xai-xxx",
 			ConnectTimeout: 10 * time.Second,
 			ReadTimeout:    30 * time.Second,
 			WriteTimeout:   10 * time.Second,
